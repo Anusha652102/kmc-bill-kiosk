@@ -34,7 +34,7 @@ DEFAULT_CONFIG = {
     "voice_name": "Kore",
     "idle_seconds": 90,
     "admin_pin": "2580",
-    "port": 8765,
+    "port": 8417,
     "voice_greeting": True,
 }
 
@@ -185,6 +185,12 @@ def create_app(cfg: dict | None = None, db_path: Path | None = None) -> FastAPI:
                 return FileResponse(p)
         return FileResponse(STATIC / "crest.svg")
 
+    @app.get("/api/whoami")
+    async def whoami():
+        # start_kiosk.bat checks for this text so it never opens another
+        # program that happens to use the same port.
+        return JSONResponse({"app": "KMC-BILL-KIOSK"})
+
     @app.get("/api/state")
     async def state():
         return JSONResponse(hub.kiosk.snapshot())
@@ -265,10 +271,27 @@ input,button{{font-size:15px;padding:8px 12px}}h1{{font-size:22px}}h2{{font-size
     return app
 
 
+def _free_port(preferred: int) -> int:
+    """The configured port, or the next free one if another program has it."""
+    import socket
+    for port in [preferred, *range(preferred + 1, preferred + 60)]:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise RuntimeError("no free port")
+
+
 def main() -> None:
     import uvicorn
     cfg = load_config()
-    port = int(cfg.get("port", 8765))
+    port = _free_port(int(cfg.get("port", 8417)))
+    # start_kiosk.bat / admin.bat read the port actually in use from here.
+    port_file = APP_DIR / "data" / "port.txt"
+    port_file.parent.mkdir(parents=True, exist_ok=True)
+    port_file.write_text(str(port), encoding="ascii")
     print(f"[Kiosk] http://127.0.0.1:{port}  (admin: /admin)")
     uvicorn.run(create_app(cfg), host="127.0.0.1", port=port, log_level="warning")
 
