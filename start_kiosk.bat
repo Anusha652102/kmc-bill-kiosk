@@ -24,6 +24,11 @@ pause
 exit /b 1
 
 :open
+REM Close an earlier kiosk window (only the one using the kiosk's own browser
+REM profile in data\browser - normal Edge/Chrome windows are not touched).
+set "KPROFILE=%CD%\data\browser"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -Filter \"name='msedge.exe' or name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:KPROFILE) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+timeout /t 1 /nobreak >nul
 REM Full-screen kiosk window; receipts print straight to the default printer.
 set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
 if not exist "%EDGE%" set "EDGE=%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"
