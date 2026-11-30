@@ -284,7 +284,28 @@ def _free_port(preferred: int) -> int:
     raise RuntimeError("no free port")
 
 
+def _ensure_console_streams() -> None:
+    """Under pythonw.exe (no console window) sys.stdout/stderr are None and
+    uvicorn crashes on start-up (it calls .isatty() on them). Send them to
+    data/server.log instead, which also leaves a log to look at."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    log = APP_DIR / "data" / "server.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if log.exists() and log.stat().st_size > 1_000_000:
+            log.unlink()
+    except OSError:
+        pass
+    fh = open(log, "a", encoding="utf-8", buffering=1)
+    if sys.stdout is None:
+        sys.stdout = fh
+    if sys.stderr is None:
+        sys.stderr = fh
+
+
 def main() -> None:
+    _ensure_console_streams()
     import uvicorn
     cfg = load_config()
     port = _free_port(int(cfg.get("port", 8417)))
@@ -293,7 +314,7 @@ def main() -> None:
     port_file.parent.mkdir(parents=True, exist_ok=True)
     port_file.write_text(str(port), encoding="ascii")
     print(f"[Kiosk] http://127.0.0.1:{port}  (admin: /admin)")
-    uvicorn.run(create_app(cfg), host="127.0.0.1", port=port, log_level="warning")
+    uvicorn.run(create_app(cfg), host="127.0.0.1", port=port, log_level="warning", use_colors=False)
 
 
 if __name__ == "__main__":
