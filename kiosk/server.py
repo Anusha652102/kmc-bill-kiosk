@@ -9,6 +9,7 @@ Start:  python -m kiosk.server        (start_kiosk.bat does this for you)
 from __future__ import annotations
 
 import asyncio
+import time
 import html
 import json
 import os
@@ -22,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .billing import Billing
 from .kiosk import Kiosk
+from .presence import PresenceDetector
 from .voice import DEFAULT_MODELS, VoiceAssistant
 
 APP_DIR = Path(__file__).resolve().parent.parent
@@ -36,6 +38,9 @@ DEFAULT_CONFIG = {
     "admin_pin": "2580",
     "port": 8417,
     "voice_greeting": True,
+    "camera_greeting": True,     # greet a customer who walks up (webcam face detection)
+    "camera_index": 0,
+    "greet_cooldown": 25,        # seconds before the same/next person is greeted again
 }
 
 
@@ -76,6 +81,35 @@ class Hub:
         self.voice = VoiceAssistant(self.kiosk, cfg.get("gemini_api_key", ""),
                                     tuple(cfg.get("live_models") or DEFAULT_MODELS),
                                     cfg.get("voice_name", "Kore"))
+        self._last_greet = 0.0
+        self._last_seen_touch = 0.0
+        self.camera = PresenceDetector(self._customer_arrived, on_present=self._customer_present,
+                                       on_leave=self._customer_left,
+                                       camera_index=int(cfg.get("camera_index", 0)))
+
+    # ── camera: a customer walked up / is standing there / went away ─────────
+    def _customer_arrived(self) -> None:
+        now = time.monotonic()
+        if self.kiosk.screen != "home":
+            self.kiosk.touch()
+            return
+        if now - self._last_greet < float(self.cfg.get("greet_cooldown", 25)):
+            return
+        self._last_greet = now
+        self.kiosk.touch()
+        print("[Camera] customer arrived - greeting")
+        self._broadcast({"type": "greet"})
+
+    def _customer_present(self) -> None:
+        # Someone is still standing at the kiosk: don't let the idle timer reset them.
+        now = time.monotonic()
+        if self.kiosk.screen != "home" and now - self._last_seen_touch > 5:
+            self._last_seen_touch = now
+            self.kiosk.touch()
+            self._broadcast({"type": "presence", "present": True})
+
+    def _customer_left(self) -> None:
+        self._broadcast({"type": "presence", "present": False})
 
     def _broadcast(self, event: dict) -> None:
         if not self.clients or self.loop is None:
@@ -165,8 +199,11 @@ def create_app(cfg: dict | None = None, db_path: Path | None = None) -> FastAPI:
     async def lifespan(app):
         hub.loop = asyncio.get_running_loop()
         watcher = asyncio.create_task(hub.idle_watch())
+        if cfg.get("camera_greeting", True):
+            hub.camera.start()
         yield
         watcher.cancel()
+        hub.camera.stop()
         await hub.voice.stop()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -193,7 +230,9 @@ def create_app(cfg: dict | None = None, db_path: Path | None = None) -> FastAPI:
 
     @app.get("/api/state")
     async def state():
-        return JSONResponse(hub.kiosk.snapshot())
+        snap = hub.kiosk.snapshot()
+        snap["camera"] = hub.camera.status()
+        return JSONResponse(snap)
 
     @app.websocket("/ws")
     async def ws(socket: WebSocket):
@@ -263,6 +302,7 @@ input,button{{font-size:15px;padding:8px 12px}}h1{{font-size:22px}}h2{{font-size
 <table><tr><th>Time</th><th>Receipt</th><th>Mobile</th><th>Status</th></tr>{sms or '<tr><td colspan=4>None yet</td></tr>'}</table>
 <h2>Sample account numbers for testing</h2><table>{acc_rows}</table>
 <h2>Voice assistant</h2><p>{'Available' if voice.get('available') else 'Not available: ' + html.escape(voice.get('reason', ''))}</p>
+<h2>Camera (customer greeting)</h2><p>{html.escape(hub.camera.state)}{(' - ' + html.escape(hub.camera.error)) if hub.camera.error else ''}</p>
 <form method="post" action="/admin" onsubmit="return confirm('Restore all demo data? Today\\'s demo payments are deleted.')">
 <input type="hidden" name="pin" value="{html.escape(pin)}"><input type="hidden" name="action" value="reset_demo">
 <button>Restore demo data</button></form>"""

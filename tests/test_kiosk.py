@@ -202,8 +202,42 @@ class ServerTests(unittest.TestCase):
             self.assertIn("Wrong PIN", c.post("/admin", data={"pin": "0"}).text)
             page = c.post("/admin", data={"pin": "1111"}).text
             self.assertIn("1 payments", page)
+            self.assertIn("Camera", page)
             hub.billing._con.close()
         tmp.cleanup()
+
+    def test_camera_greets_only_on_home_with_cooldown(self):
+        from kiosk.server import Hub
+        tmp = tempfile.TemporaryDirectory()
+        hub = Hub({"gemini_api_key": "", "greet_cooldown": 25}, Path(tmp.name) / "k.db")
+        sent = []
+        hub._broadcast = sent.append
+        hub._customer_arrived()
+        self.assertEqual(sent, [{"type": "greet"}])
+        hub._customer_arrived()                       # same person again within cooldown
+        self.assertEqual(len(sent), 1)
+        hub._last_greet -= 30
+        hub.kiosk.set_language("si")                  # customer already using the kiosk
+        sent.clear()
+        hub._customer_arrived()
+        self.assertEqual(sent, [])                    # never interrupts a customer
+        hub.billing._con.close()
+        tmp.cleanup()
+
+    def test_presence_needs_consecutive_frames(self):
+        from kiosk.presence import PresenceDetector
+        ev = []
+        d = PresenceDetector(lambda: ev.append("arrive"), on_leave=lambda: ev.append("left"),
+                             frames_needed=3, leave_seconds=6)
+        t = 0.0
+        for f in (True, False, True, True):          # a passer-by glimpse is not enough
+            d.feed(f, t); t += 0.2
+        self.assertEqual(ev, [])
+        d.feed(True, t)
+        self.assertEqual(ev, ["arrive"])
+        for _ in range(8):
+            t += 1; d.feed(False, t)
+        self.assertEqual(ev, ["arrive", "left"])
 
 
 if __name__ == "__main__":

@@ -41,6 +41,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -UseBasicParsing htt
 
 පරීක්ෂා කිරීමට නියැදි අංක: desktop එකේ **KMC Kiosk Admin** → PIN → "Sample account numbers" (උදා: `W-10021`, `A-11021`).
 
+## 📷 කැමරාවෙන් පාරිභෝගිකයා පිළිගැනීම
+කියෝස්ක් එකට webcam එකක් සම්බන්ධ කර ඇත්නම්, කෙනෙක් කියෝස්ක් එක ළඟට ඇවිත් තිරය දෙස බැලූ විට
+(මුහුණ හඳුනාගෙන) තිරයේ **ආයුබෝවන් / வணக்கம் / Welcome** පෙන්වා, හඬින් පිළිගනී.
+- සම්පූර්ණයෙන්ම PC එක තුළ (offline) — රූප සුරකින්නේ හෝ යවන්නේ නැත.
+- ඈතින් යන අය නොසලකයි; එකම පුද්ගලයාට නැවත නැවත නොකියයි (`greet_cooldown`).
+- පාරිභෝගිකයා කියෝස්ක් එක භාවිතා කරන අතරතුර බාධා නොකරයි; ඉදිරියේ සිටින තෙක් idle reset නොවේ.
+- අක්‍රිය කිරීමට `config.json` හි `"camera_greeting": false`; වෙනත් කැමරාවක් නම් `"camera_index": 1`.
+- කැමරාවේ තත්ත්වය Admin පිටුවේ පෙනේ.
+
 ## Admin පිටුව
 
 **KMC Kiosk Admin** icon එක → PIN: අද ගෙවීම්, මුළු මුදල, SMS ලැයිස්තුව, නියැදි අංක, "Restore demo data".

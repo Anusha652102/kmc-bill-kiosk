@@ -64,6 +64,9 @@ if not exist "%VPY%" (
 )
 
 REM ---- 3. Packages (retry once with a clean environment) ---------------
+REM An already-running kiosk (from an older install) locks its files - stop it first.
+set "KDIR=%CD%"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and ($_.CommandLine -like '*-m kiosk.server*' -or $_.CommandLine.Contains((Join-Path $env:KDIR 'data\browser'))) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 echo [..] Installing packages (a few minutes the first time) ...
 "%VPY%" -m pip install --upgrade pip
 "%VPY%" -m pip install -r requirements.txt

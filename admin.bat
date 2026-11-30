@@ -4,7 +4,7 @@ cd /d "%~dp0"
 call :find_kiosk
 if defined URL goto :open
 if exist "data\port.txt" del "data\port.txt" >nul 2>&1
-start "" /b ".venv\Scripts\pythonw.exe" -m kiosk.server
+start "" /b "%CD%\.venv\Scripts\pythonw.exe" -m kiosk.server
 for /l %%i in (1,1,40) do (
     timeout /t 1 /nobreak >nul
     call :find_kiosk

@@ -134,6 +134,21 @@ footer{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:cen
 .dialog{background:#fff;border-radius:22px;padding:30px 34px;min-width:520px;max-width:90vw}
 .hidden{display:none !important}
 
+/* camera greeting */
+#greet{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(255,248,230,.97),rgba(122,23,38,.93));animation:gfade .5s ease}
+#greet .g-box{text-align:center;color:#fff}
+#greet .g-hands{font-size:110px;animation:gpop 1s ease}
+#greet .g-si{font-size:84px;font-weight:800;color:#7a1726;text-shadow:0 2px 0 #fff}
+#greet .g-ta{font-size:52px;font-weight:700;color:#7a1726;margin-top:4px}
+#greet .g-en{font-size:46px;font-weight:700;color:#fff;margin-top:6px}
+#greet .g-sub{font-size:26px;color:#fff;margin-top:22px;opacity:.95}
+#greet .g-tap{display:inline-block;margin-top:26px;background:#d4a017;color:#3b0a12;font-size:26px;font-weight:800;
+  border-radius:16px;padding:14px 30px;animation:gpulse 1.6s infinite}
+@keyframes gfade{from{opacity:0}to{opacity:1}}
+@keyframes gpop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes gpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
 /* print: only the receipt, 80 mm thermal style */
 #print-area{display:none}
 @media print{
@@ -183,6 +198,12 @@ footer{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:cen
 <div id="modal" class="overlay hidden"><div class="dialog" id="modal-body"></div></div>
 <div id="idle" class="overlay hidden"><div class="dialog center" id="idle-body"></div></div>
 <div id="print-area"></div>
+<div id="greet" class="hidden"><div class="g-box">
+  <div class="g-hands">🙏</div>
+  <div class="g-si">ආයුබෝවන්!</div><div class="g-ta">வணக்கம்!</div><div class="g-en">Welcome!</div>
+  <div class="g-sub">මහනුවර මහ නගර සභාව · கண்டி மாநகர சபை · Kandy Municipal Council</div>
+  <div class="g-tap">භාෂාව තෝරන්න · மொழியைத் தேர்ந்தெடுக்கவும் · Choose language</div>
+</div></div>
 
 <script>
 "use strict";
@@ -273,9 +294,12 @@ function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
   ws.onmessage = ev => {
     const m = JSON.parse(ev.data);
-    if (m.type === "state") { const prev = S && S.screen; S = m.state; if (prev !== S.screen) { typed = ""; } render(); lastTouch = Date.now(); }
+    if (m.type === "state") { const prev = S && S.screen; S = m.state; if (prev !== S.screen) { typed = ""; } render(); lastTouch = Date.now();
+      if (prev && prev !== S.screen) screenSpoken(); }
     else if (m.type === "voice") { if (S) { S.voice = m.voice; renderVoice(); } lastTouch = Date.now(); }
     else if (m.type === "print") { doPrint(); }
+    else if (m.type === "greet") { greetCustomer(); }
+    else if (m.type === "presence") { if (m.present) lastTouch = Date.now(); }
   };
   ws.onclose = () => setTimeout(connect, 1500);
 }
@@ -477,6 +501,64 @@ document.addEventListener("click", e => {
   if (act === "another") { typed = ""; letter = ""; return send("another"); }
   if (act === "finish") return send("home");
 });
+
+/* ── speaking (built-in voices; used when the AI voice is not talking) ── */
+const SAY = {
+  si: "ආයුබෝවන්! මහනුවර මහ නගර සභාවට ඔබව සාදරයෙන් පිළිගන්නවා. කරුණාකර භාෂාව තෝරන්න.",
+  ta: "வணக்கம்! கண்டி மாநகர சபைக்கு உங்களை அன்புடன் வரவேற்கிறோம். தயவுசெய்து மொழியைத் தேர்ந்தெடுக்கவும்.",
+  en: "Welcome to the Kandy Municipal Council. Please choose your language."
+};
+const VOICE_LANG = {si: "si", ta: "ta", en: "en"};
+let voicesCache = [];
+function loadVoices() { try { voicesCache = speechSynthesis.getVoices() || []; } catch (e) { voicesCache = []; } }
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(lang) {
+  const want = VOICE_LANG[lang] || "en";
+  const list = voicesCache.filter(v => (v.lang || "").toLowerCase().startsWith(want));
+  return list.find(v => /natural|online/i.test(v.name) && /LK/i.test(v.lang)) || list.find(v => /LK/i.test(v.lang))
+      || list.find(v => /natural|online/i.test(v.name)) || list[0] || null;
+}
+function aiTalking() { const v = (S && S.voice) || {}; return !!(v.active && v.state !== "error"); }
+function speak(items, interrupt = true) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    if (interrupt) speechSynthesis.cancel();
+    for (const [lang, text] of items) {
+      if (!text) continue;
+      const v = pickVoice(lang);
+      if (!v && lang !== "en") continue;          // no voice for this language on this PC: skip it
+      const u = new SpeechSynthesisUtterance(text);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+      u.rate = 0.95;
+      speechSynthesis.speak(u);
+    }
+  } catch (e) { /* speaking is a bonus; the screen shows everything */ }
+}
+let greetTimer = null;
+function greetCustomer() {
+  if (!S || S.screen !== "home") return;
+  lastTouch = Date.now();
+  $("greet").classList.remove("hidden");
+  clearTimeout(greetTimer);
+  greetTimer = setTimeout(() => $("greet").classList.add("hidden"), 12000);
+  speak([["si", SAY.si], ["ta", SAY.ta], ["en", SAY.en]]);
+}
+$("greet").addEventListener("click", () => { $("greet").classList.add("hidden"); });
+function screenSpoken() {
+  $("greet").classList.add("hidden");
+  if (!S || aiTalking()) return;
+  const L = S.lang, b = S.account;
+  const say = {
+    home: "",
+    choose_type: t("welcome_line") + " " + t("choose"),
+    enter_account: t("enter"),
+    bill: b ? (b.nothing_to_pay ? t("nothing") : t("total") + ": " + money(b.total_due)) : "",
+    confirm: t("confirm_t"),
+    receipt: t("success")
+  }[S.screen] || "";
+  if (say) speak([[L, say.replace(/[—🙏✔✖📱🖨🎤]/g, " ")]]);
+  else if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
 
 /* ── clock + idle warning ──────────────────────────────────── */
 setInterval(() => {

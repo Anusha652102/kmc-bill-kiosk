@@ -12,7 +12,7 @@ if defined URL goto :open
 
 REM Not running yet: start the server in the background and wait for it.
 if exist "data\port.txt" del "data\port.txt" >nul 2>&1
-start "" /b ".venv\Scripts\pythonw.exe" -m kiosk.server
+start "" /b "%CD%\.venv\Scripts\pythonw.exe" -m kiosk.server
 for /l %%i in (1,1,40) do (
     timeout /t 1 /nobreak >nul
     call :find_kiosk
@@ -35,9 +35,9 @@ if not exist "%EDGE%" set "EDGE=%ProgramFiles%\Microsoft\Edge\Application\msedge
 set "CHROME=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=%LocalAppData%\Google\Chrome\Application\chrome.exe"
 if exist "%EDGE%" (
-    start "" "%EDGE%" --kiosk "%URL%" --edge-kiosk-type=fullscreen --kiosk-printing --no-first-run --disable-translate --disable-features=Translate,TranslateUI --user-data-dir="%CD%\data\browser"
+    start "" "%EDGE%" --kiosk "%URL%" --edge-kiosk-type=fullscreen --kiosk-printing --no-first-run --disable-translate --disable-features=Translate,TranslateUI --autoplay-policy=no-user-gesture-required --user-data-dir="%CD%\data\browser"
 ) else if exist "%CHROME%" (
-    start "" "%CHROME%" --kiosk "%URL%" --kiosk-printing --no-first-run --disable-translate --disable-features=Translate,TranslateUI --user-data-dir="%CD%\data\browser"
+    start "" "%CHROME%" --kiosk "%URL%" --kiosk-printing --no-first-run --disable-translate --disable-features=Translate,TranslateUI --autoplay-policy=no-user-gesture-required --user-data-dir="%CD%\data\browser"
 ) else (
     start "" "%URL%"
 )
