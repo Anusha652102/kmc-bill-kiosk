@@ -9,6 +9,7 @@ from __future__ import annotations
 import getpass
 import json
 import secrets
+import sys
 
 from .server import CONFIG_PATH, DEFAULT_CONFIG, load_preset
 
@@ -21,6 +22,13 @@ def main() -> None:
         cfg["admin_pin"] = f"{secrets.randbelow(9000) + 1000}"
     if not cfg.get("gemini_api_key"):
         cfg["gemini_api_key"] = load_preset().get("gemini_api_key", "")
+
+    if "--auto" in sys.argv and cfg.get("gemini_api_key"):
+        # One-click install: the key came with the installer, so ask nothing.
+        CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        print(f"[OK] Voice assistant key included. Admin PIN: {cfg['admin_pin']}  "
+              "(change it later by running: .venv\\Scripts\\python -m kiosk.setup_config)")
+        return
 
     print("Voice assistant: a Google API key is already included in this installer.")
     print("Press Enter to use it, or paste a different Gemini (AIza...) or Vertex AI (AQ....) key.")

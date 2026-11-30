@@ -85,7 +85,7 @@ echo [OK] Packages installed.
 echo.
 
 REM ---- 4. Settings: Gemini key for the voice assistant -----------------
-"%VPY%" -m kiosk.setup_config
+"%VPY%" -m kiosk.setup_config --auto
 echo.
 
 REM ---- 5. Desktop shortcuts --------------------------------------------
@@ -104,7 +104,7 @@ echo   Start: double-click "KMC Bill Kiosk" on the desktop.
 echo   Leave the full-screen kiosk: press Alt+F4.
 echo ============================================================
 echo.
-choice /C YN /N /M "Start the kiosk now? [Y/N]: "
+choice /C YN /N /T 15 /D Y /M "Start the kiosk now? [Y/N] - starts by itself in 15 seconds: "
 if errorlevel 2 goto :done
 start "" "%CD%\start_kiosk.bat"
 :done
