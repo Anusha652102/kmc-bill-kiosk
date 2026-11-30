@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMC Bill Kiosk</title>
+<style>
+:root{
+  --maroon:#7a1f2b; --maroon-d:#5a1520; --gold:#d4a72c; --gold-l:#f6e7b8;
+  --ink:#1d2733; --muted:#5b6876; --line:#d8dee5; --bg:#f4f1ec; --card:#fff;
+  --ok:#1f7a4a; --ok-l:#e3f4ea; --warn:#a15c00; --warn-l:#fff2d9; --bad:#b3261e; --bad-l:#fdeceb;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Nirmala UI","Iskoola Pota","Latha","Noto Sans Sinhala","Noto Sans Tamil","Segoe UI",system-ui,sans-serif;
+  user-select:none;overflow:hidden}
+button{font:inherit;cursor:pointer;border:none}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+
+/* header */
+header{display:flex;align-items:center;gap:20px;padding:14px 28px;background:var(--maroon);color:#fff;
+  border-bottom:6px solid var(--gold)}
+header img{width:72px;height:72px;border-radius:50%;background:#fff}
+.org{flex:1;line-height:1.25}
+.org .si{font-size:26px;font-weight:700}
+.org .rest{font-size:16px;opacity:.9}
+.demo{background:var(--gold);color:#3a2a00;font-weight:700;padding:8px 14px;border-radius:10px;font-size:15px;text-align:center;line-height:1.2}
+.clock{font-size:22px;font-variant-numeric:tabular-nums;text-align:right;min-width:120px}
+.langs{display:flex;gap:8px}
+.langs button{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:10px 16px;font-size:18px}
+.langs button.on{background:#fff;color:var(--maroon);border-color:#fff;font-weight:700}
+
+/* main */
+main{overflow:auto;padding:26px 40px}
+.screen{max-width:1200px;margin:0 auto}
+h1{font-size:40px;margin:6px 0 6px;color:var(--maroon)}
+h2{font-size:28px;margin:0 0 18px}
+.sub{font-size:22px;color:var(--muted);margin:0 0 24px}
+.big-btn{background:var(--maroon);color:#fff;border-radius:var(--r);padding:22px 34px;font-size:26px;font-weight:700;
+  box-shadow:0 4px 0 var(--maroon-d)}
+.big-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--maroon-d)}
+.big-btn.ok{background:var(--ok);box-shadow:0 4px 0 #145335}
+.big-btn.ghost{background:#fff;color:var(--maroon);border:3px solid var(--maroon);box-shadow:none}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.screen > .row:first-child{margin-bottom:14px}
+
+/* home */
+.home{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center;min-height:60vh}
+.welcome div{margin-bottom:14px}
+.welcome .w-si{font-size:46px;font-weight:700;color:var(--maroon)}
+.welcome .w-ta{font-size:34px;font-weight:700;color:var(--maroon)}
+.welcome .w-en{font-size:34px;font-weight:700;color:var(--maroon)}
+.welcome p{font-size:21px;color:var(--muted)}
+.lang-pick{display:grid;gap:16px}
+.lang-pick button{background:#fff;border:3px solid var(--line);border-radius:var(--r);padding:24px;font-size:32px;font-weight:700;color:var(--ink);text-align:left;display:flex;justify-content:space-between;align-items:center}
+.lang-pick button span{font-size:18px;color:var(--muted);font-weight:400}
+.lang-pick button:active{border-color:var(--maroon)}
+
+.welcome-line{background:var(--ok-l);color:var(--ok);font-size:22px;font-weight:700;border-radius:14px;padding:8px 18px;display:inline-block}
+/* bill types */
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.type{min-height:124px !important;padding:16px 22px !important;gap:4px !important}
+.type .ic{font-size:34px !important}
+.type{background:#fff;border:3px solid var(--line);border-radius:var(--r);padding:26px 22px;text-align:left;min-height:170px;display:flex;flex-direction:column;gap:8px}
+.type .ic{font-size:44px}
+.type .nm{font-size:27px;font-weight:700;color:var(--ink)}
+.type .en{font-size:16px;color:var(--muted)}
+.type:active{border-color:var(--maroon);background:var(--gold-l)}
+
+/* account entry */
+.entry{display:grid;grid-template-columns:1fr 420px;gap:36px;align-items:start}
+.field{background:#fff;border:3px solid var(--maroon);border-radius:var(--r);padding:20px 24px;font-size:52px;font-weight:700;letter-spacing:4px;min-height:100px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.field .pfx{color:var(--muted)}
+.field .caret{width:4px;height:52px;background:var(--maroon);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.hint{font-size:20px;color:var(--muted);margin:14px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{background:#fff;border:2px solid var(--line);border-radius:16px;font-size:38px;font-weight:700;height:86px;color:var(--ink)}
+.pad button:active{background:var(--gold-l)}
+.pad .fn{font-size:22px;color:var(--maroon)}
+.letters{display:flex;gap:8px;margin-bottom:12px}
+.letters button{flex:1;background:#fff;border:2px solid var(--line);border-radius:12px;font-size:24px;font-weight:700;height:56px}
+.letters button.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+
+/* bill card */
+.bill{display:grid;grid-template-columns:1.25fr 1fr;gap:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 30px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 24px;font-size:21px}
+.kv .k{color:var(--muted)}
+.kv .v{font-weight:700;text-align:right}
+.total{margin-top:18px;padding-top:18px;border-top:3px dashed var(--line);display:flex;justify-content:space-between;align-items:baseline}
+.total .k{font-size:24px;font-weight:700}
+.total .v{font-size:46px;font-weight:800;color:var(--maroon);font-variant-numeric:tabular-nums}
+.badge{display:inline-block;border-radius:8px;padding:4px 10px;font-size:16px;font-weight:700}
+.badge.bad{background:var(--bad-l);color:var(--bad)}
+.badge.ok{background:var(--ok-l);color:var(--ok)}
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 22px}
+.methods button{background:#fff;border:3px solid var(--line);border-radius:14px;padding:16px 8px;font-size:21px;font-weight:700}
+.methods button.on{border-color:var(--maroon);background:var(--gold-l)}
+.stack{display:grid;gap:14px;align-content:start}
+.stack .big-btn{padding:18px 24px;font-size:23px}
+
+/* confirm & receipt */
+.center{text-align:center}
+.amount-xl{font-size:84px;font-weight:800;color:var(--maroon);margin:10px 0;font-variant-numeric:tabular-nums}
+.check{width:110px;height:110px;border-radius:50%;background:var(--ok);color:#fff;font-size:70px;line-height:110px;margin:0 auto 10px}
+.receipt{max-width:640px;margin:18px auto;text-align:left}
+.sms-row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+
+/* notice */
+.notice{margin:0 auto 18px;max-width:1200px;border-radius:14px;padding:16px 22px;font-size:22px;font-weight:600}
+.notice.bad{background:var(--bad-l);color:var(--bad)}
+.notice.warn{background:var(--warn-l);color:var(--warn)}
+
+/* voice bar */
+footer{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:16px 28px;background:#fff;border-top:1px solid var(--line)}
+.mic{width:96px;height:96px;border-radius:50%;background:var(--maroon);color:#fff;font-size:44px;position:relative;box-shadow:0 4px 0 var(--maroon-d)}
+.mic.listening{background:var(--ok);box-shadow:0 4px 0 #145335}
+.mic.listening::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:4px solid var(--ok);animation:pulse 1.4s ease-out infinite}
+.mic.speaking{background:var(--gold);color:#3a2a00;box-shadow:0 4px 0 #9c7a1a}
+.mic.off{background:#9aa4ae;box-shadow:none}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.35);opacity:0}}
+.vtext{min-width:0}
+.vstate{font-size:20px;font-weight:700;color:var(--maroon)}
+.said{font-size:19px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply{font-size:23px;font-weight:600;line-height:1.35;max-height:2.8em;overflow:hidden}
+.stop{background:var(--bad);color:#fff;border-radius:14px;padding:16px 22px;font-size:20px;font-weight:700}
+.home-btn{background:#fff;color:var(--maroon);border:3px solid var(--maroon);border-radius:14px;padding:14px 20px;font-size:20px;font-weight:700}
+
+/* modal + idle */
+.overlay{position:fixed;inset:0;background:rgba(20,10,12,.55);display:flex;align-items:center;justify-content:center;z-index:9}
+.dialog{background:#fff;border-radius:22px;padding:30px 34px;min-width:520px;max-width:90vw}
+.hidden{display:none !important}
+
+/* print: only the receipt, 80 mm thermal style */
+#print-area{display:none}
+@media print{
+  @page{size:80mm auto;margin:4mm}
+  body{background:#fff}
+  #app,.overlay{display:none !important}
+  #print-area{display:block;font:12px/1.4 "Nirmala UI","Segoe UI",sans-serif;color:#000;width:72mm}
+  #print-area h3{font-size:14px;margin:0 0 4px;text-align:center}
+  #print-area .c{text-align:center}
+  #print-area table{width:100%;border-collapse:collapse}
+  #print-area td{padding:2px 0;vertical-align:top}
+  #print-area td+td{text-align:right}
+  #print-area .tot td{font-weight:700;font-size:14px;border-top:1px dashed #000;padding-top:4px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img src="/logo" alt="">
+    <div class="org">
+      <div class="si">මහනුවර මහ නගර සභාව</div>
+      <div class="rest">கண்டி மாநகர சபை · Kandy Municipal Council</div>
+    </div>
+    <div class="demo" id="demo-badge"></div>
+    <div class="langs" id="langs"></div>
+    <div class="clock" id="clock"></div>
+  </header>
+  <main>
+    <div id="notice" class="notice hidden"></div>
+    <div id="screen" class="screen"></div>
+  </main>
+  <footer>
+    <button class="mic" id="mic" aria-label="Speak">🎤</button>
+    <div class="vtext">
+      <div class="vstate" id="vstate"></div>
+      <div class="said" id="said"></div>
+      <div class="reply" id="reply"></div>
+    </div>
+    <div class="row">
+      <button class="stop hidden" id="stop"></button>
+      <button class="home-btn" id="home"></button>
+    </div>
+  </footer>
+</div>
+
+<div id="modal" class="overlay hidden"><div class="dialog" id="modal-body"></div></div>
+<div id="idle" class="overlay hidden"><div class="dialog center" id="idle-body"></div></div>
+<div id="print-area"></div>
+
+<script>
+"use strict";
+const T = {
+  si:{welcome_line:"ආයුබෝවන්! මහනුවර මහ නගර සභාවට ඔබව සාදරයෙන් පිළිගන්නවා.", demo:"ආදර්ශ පද්ධතිය<br>සැබෑ මුදල් නොගැනේ", start:"ආරම්භ කිරීමට භාෂාව තෝරන්න",
+    choose:"ඔබ ගෙවීමට කැමති බිල්පත කුමක්ද?", enter:"අංකය ඇතුළත් කරන්න", find:"බිල්පත සොයන්න",
+    or_say:"හෝ 🎤 බොත්තම ඔබා අංකය කියන්න", clear:"මකන්න", back:"ආපසු",
+    account:"ගිණුම් අංකය", holder:"නම", address:"ලිපිනය", desc:"විස්තරය", period:"කාලය", due:"ගෙවිය යුතු දිනය",
+    current:"මෙවර මුදල", arrears:"හිඟ මුදල", paid:"දැනටමත් ගෙවූ", total:"ගෙවිය යුතු මුළු මුදල",
+    overdue:"කල් ඉකුත් වී ඇත", nothing:"ගෙවීමට කිසිවක් නැත — ස්තූතියි!",
+    method:"ගෙවීමේ ක්‍රමය", cash:"මුදල්", card:"කාඩ්", qr:"QR",
+    pay_full:"මුළු මුදල ගෙවන්න", pay_other:"වෙනත් මුදලක්", amount_q:"ගෙවන මුදල (රු.)",
+    confirm_t:"මෙම ගෙවීම තහවුරු කරන්නද?", confirm:"✔ තහවුරු කරන්න", cancel:"✖ අවලංගු කරන්න",
+    success:"ගෙවීම සාර්ථකයි!", receipt:"රිසිට්පත් අංකය", balance:"ඉතිරි ශේෂය", time:"වේලාව",
+    print:"🖨 රිසිට්පත මුද්‍රණය", sms_reg:"📱 ලියාපදිංචි අංකයට SMS", sms_other:"📱 වෙනත් අංකයකට SMS",
+    sms_sent:"SMS යවන ලදී (ආදර්ශ)", another:"තවත් බිල්පතක් ගෙවන්න", finish:"අවසන් කරන්න",
+    mobile_q:"ජංගම දුරකථන අංකය", send:"යවන්න", home:"⌂ මුල් පිටුව", stop:"■ නවත්වන්න",
+    v_tap:"කතා කිරීමට 🎤 ඔබන්න", v_conn:"සම්බන්ධ වෙමින්...", v_listen:"ඔබට සවන් දෙමින්... කතා කරන්න",
+    v_speak:"කියමින්...", v_off:"හඬ සහාය දැන් නොමැත — තිරය ස්පර්ශ කරන්න", you:"ඔබ:",
+    idle:"ඔබ තවමත් මෙහිද?", idle_go:"ඔව්, දිගටම", idle_s:"තත්පර {n} කින් මුල් පිටුවට",
+    welcome_p:"ජල බිල්, වරිපනම් බදු, බලපත්‍ර, කඩ කුලී සහ අනෙකුත් ගාස්තු — කතා කර හෝ ස්පර්ශ කර ගෙවන්න.",
+    e_not_found:"අංකය {account} හමු නොවීය. නැවත පරීක්ෂා කරන්න.", e_too_small:"අවම ගෙවීම රු. 100.",
+    e_too_large:"ගෙවිය යුතු මුදලට (රු. {due}) වඩා වැඩිය.", e_nothing_due:"මෙම ගිණුමට ගෙවීමට මුදලක් නැත.",
+    e_bad_mobile:"වලංගු ජංගම අංකයක් ඇතුළත් කරන්න (07XXXXXXXX).", e_unknown_type:"බිල්පත් වර්ගය හඳුනා ගත නොහැක.",
+    e_bad_amount:"වලංගු මුදලක් ඇතුළත් කරන්න.", demo_note:"ආදර්ශ ගෙවීමකි — සැබෑ මුදල් අය නොකෙරේ.",
+    thank:"ස්තූතියි! මහනුවර මහ නගර සභාව", sym:"රු."},
+  ta:{welcome_line:"வணக்கம்! கண்டி மாநகர சபைக்கு உங்களை அன்புடன் வரவேற்கிறோம்.", demo:"மாதிரி அமைப்பு<br>உண்மையான பணம் இல்லை", start:"தொடங்க மொழியைத் தேர்ந்தெடுக்கவும்",
+    choose:"எந்தக் கட்டணத்தைச் செலுத்த விரும்புகிறீர்கள்?", enter:"இலக்கத்தை உள்ளிடவும்", find:"கட்டணத்தைத் தேடு",
+    or_say:"அல்லது 🎤 அழுத்தி இலக்கத்தைச் சொல்லுங்கள்", clear:"அழி", back:"பின்",
+    account:"கணக்கு இலக்கம்", holder:"பெயர்", address:"முகவரி", desc:"விவரம்", period:"காலம்", due:"செலுத்த வேண்டிய திகதி",
+    current:"நடப்புத் தொகை", arrears:"நிலுவை", paid:"ஏற்கனவே செலுத்தியது", total:"செலுத்த வேண்டிய மொத்தம்",
+    overdue:"காலாவதியானது", nothing:"செலுத்த எதுவும் இல்லை — நன்றி!",
+    method:"செலுத்தும் முறை", cash:"பணம்", card:"அட்டை", qr:"QR",
+    pay_full:"முழுத் தொகையைச் செலுத்து", pay_other:"வேறு தொகை", amount_q:"செலுத்தும் தொகை (ரூ.)",
+    confirm_t:"இந்தக் கட்டணத்தை உறுதிப்படுத்தவா?", confirm:"✔ உறுதிப்படுத்து", cancel:"✖ ரத்து செய்",
+    success:"கட்டணம் வெற்றிகரமாகச் செலுத்தப்பட்டது!", receipt:"ரசீது இலக்கம்", balance:"மீதி", time:"நேரம்",
+    print:"🖨 ரசீதை அச்சிடு", sms_reg:"📱 பதிவு செய்த இலக்கத்திற்கு SMS", sms_other:"📱 வேறு இலக்கத்திற்கு SMS",
+    sms_sent:"SMS அனுப்பப்பட்டது (மாதிரி)", another:"இன்னொரு கட்டணம்", finish:"முடிக்கவும்",
+    mobile_q:"கைபேசி இலக்கம்", send:"அனுப்பு", home:"⌂ முகப்பு", stop:"■ நிறுத்து",
+    v_tap:"பேச 🎤 அழுத்தவும்", v_conn:"இணைக்கிறது...", v_listen:"கேட்கிறேன்... பேசுங்கள்",
+    v_speak:"பேசுகிறது...", v_off:"குரல் உதவி இப்போது இல்லை — திரையைத் தொடவும்", you:"நீங்கள்:",
+    idle:"நீங்கள் இன்னும் இருக்கிறீர்களா?", idle_go:"ஆம், தொடர்க", idle_s:"{n} வினாடிகளில் முகப்புக்கு",
+    welcome_p:"நீர், சொத்து வரி, அனுமதிப்பத்திரம், கடை வாடகை மற்றும் ஏனைய கட்டணங்கள் — பேசி அல்லது தொட்டு செலுத்துங்கள்.",
+    e_not_found:"இலக்கம் {account} கிடைக்கவில்லை. மீண்டும் சரிபார்க்கவும்.", e_too_small:"குறைந்தபட்சம் ரூ. 100.",
+    e_too_large:"செலுத்த வேண்டிய தொகையை (ரூ. {due}) விட அதிகம்.", e_nothing_due:"இந்தக் கணக்கிற்கு செலுத்த எதுவும் இல்லை.",
+    e_bad_mobile:"சரியான கைபேசி இலக்கத்தை உள்ளிடவும் (07XXXXXXXX).", e_unknown_type:"கட்டண வகை அறியப்படவில்லை.",
+    e_bad_amount:"சரியான தொகையை உள்ளிடவும்.", demo_note:"மாதிரிக் கட்டணம் — உண்மையான பணம் அறவிடப்படவில்லை.",
+    thank:"நன்றி! கண்டி மாநகர சபை", sym:"ரூ."},
+  en:{welcome_line:"Welcome to the Kandy Municipal Council!", demo:"DEMO SYSTEM<br>No real money", start:"Choose a language to start",
+    choose:"Which bill would you like to pay?", enter:"Enter the number", find:"Find bill",
+    or_say:"or press 🎤 and say the number", clear:"Clear", back:"Back",
+    account:"Account no.", holder:"Name", address:"Address", desc:"Details", period:"Period", due:"Due date",
+    current:"This bill", arrears:"Arrears", paid:"Already paid", total:"Total due",
+    overdue:"Overdue", nothing:"Nothing to pay — thank you!",
+    method:"Payment method", cash:"Cash", card:"Card", qr:"QR",
+    pay_full:"Pay full amount", pay_other:"Other amount", amount_q:"Amount to pay (Rs.)",
+    confirm_t:"Confirm this payment?", confirm:"✔ Confirm", cancel:"✖ Cancel",
+    success:"Payment successful!", receipt:"Receipt no.", balance:"Balance", time:"Time",
+    print:"🖨 Print receipt", sms_reg:"📱 SMS to registered number", sms_other:"📱 SMS to another number",
+    sms_sent:"SMS sent (demo)", another:"Pay another bill", finish:"Finish",
+    mobile_q:"Mobile number", send:"Send", home:"⌂ Home", stop:"■ Stop",
+    v_tap:"Press 🎤 to talk", v_conn:"Connecting...", v_listen:"Listening... please speak",
+    v_speak:"Speaking...", v_off:"Voice help is not available — please use the screen", you:"You:",
+    idle:"Are you still there?", idle_go:"Yes, continue", idle_s:"Returning to start in {n} s",
+    welcome_p:"Water, assessment tax, licences, shop rent and other fees — pay by talking or touching.",
+    e_not_found:"Number {account} was not found. Please check it.", e_too_small:"Minimum payment is Rs. 100.",
+    e_too_large:"More than the amount due (Rs. {due}).", e_nothing_due:"Nothing is due on this account.",
+    e_bad_mobile:"Enter a valid mobile number (07XXXXXXXX).", e_unknown_type:"Unknown bill type.",
+    e_bad_amount:"Enter a valid amount.", demo_note:"Demo payment — no real money was charged.",
+    thank:"Thank you! Kandy Municipal Council", sym:"Rs."}
+};
+const ICONS = {water:"💧", assessment:"🏠", trade_license:"📜", shop_rent:"🏪", building:"🏗️", other:"📋"};
+const LANG_LABEL = {si:"සිංහල", ta:"தமிழ்", en:"English"};
+
+let S = null, ws = null, typed = "", letter = "", method = "cash", lastTouch = Date.now(), printing = false;
+const $ = id => document.getElementById(id);
+const t = (k, p={}) => (T[S ? S.lang : "si"][k] || T.en[k] || k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? "");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => t("sym") + " " + Number(v || 0).toLocaleString("en-LK", {minimumFractionDigits:2, maximumFractionDigits:2});
+const bt = code => (S.bill_types || []).find(b => b.code === code) || {};
+
+function send(action, data={}) {
+  lastTouch = Date.now();
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({action, ...data}));
+}
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "state") { const prev = S && S.screen; S = m.state; if (prev !== S.screen) { typed = ""; } render(); lastTouch = Date.now(); }
+    else if (m.type === "voice") { if (S) { S.voice = m.voice; renderVoice(); } lastTouch = Date.now(); }
+    else if (m.type === "print") { doPrint(); }
+  };
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+
+/* ── rendering ─────────────────────────────────────────────── */
+function render() {
+  if (!S) return;
+  document.documentElement.lang = S.lang;
+  $("demo-badge").innerHTML = t("demo");
+  $("langs").innerHTML = ["si","ta","en"].map(l => `<button class="${l===S.lang?"on":""}" data-lang="${l}">${LANG_LABEL[l]}</button>`).join("");
+  $("home").textContent = t("home");
+  $("stop").textContent = t("stop");
+  const n = S.notice;
+  const nb = $("notice");
+  if (n) { nb.className = "notice " + (n.key === "nothing_due" ? "warn" : "bad"); nb.textContent = t("e_" + n.key, n.params || {}); }
+  else nb.className = "notice hidden";
+  $("screen").innerHTML = ({home, choose_type: chooseType, enter_account: enterAccount, bill, confirm, receipt}[S.screen] || home)();
+  renderVoice();
+}
+
+function home() {
+  return `<div class="home">
+    <div class="welcome">
+      <div class="w-si">ආයුබෝවන්!</div><div class="w-ta">வணக்கம்!</div><div class="w-en">Welcome!</div>
+      <p>${esc(T.si.welcome_p)}<br>${esc(T.ta.welcome_p)}<br>${esc(T.en.welcome_p)}</p>
+    </div>
+    <div class="lang-pick">
+      <button data-lang="si">සිංහල <span>${esc(T.si.start)}</span></button>
+      <button data-lang="ta">தமிழ் <span>${esc(T.ta.start)}</span></button>
+      <button data-lang="en">English <span>${esc(T.en.start)}</span></button>
+    </div></div>`;
+}
+
+function chooseType() {
+  return `<div class="welcome-line">🙏 ${esc(t("welcome_line"))}</div>
+    <h1>${esc(t("choose"))}</h1><p class="sub">${esc(t("or_say"))}</p>
+    <div class="types">${S.bill_types.map(b => `<button class="type" data-type="${esc(b.code)}">
+      <div class="ic">${ICONS[b.code] || "🧾"}</div><div class="nm">${esc(b[S.lang])}</div>
+      <div class="en">${esc(S.lang === "en" ? b.si + " · " + b.ta : b.en)}</div></button>`).join("")}</div>`;
+}
+
+function enterAccount() {
+  const b = bt(S.bill_type);
+  if (!letter) letter = b.prefix || "";
+  return `<div class="row" style="justify-content:space-between"><h1>${ICONS[b.code]||""} ${esc(b[S.lang])}</h1>
+      <button class="big-btn ghost" data-act="cancel">${esc(t("back"))}</button></div>
+    <div class="entry">
+      <div><h2>${esc(b["hint_" + S.lang] || t("enter"))}</h2>
+        <div class="field"><span class="pfx">${esc(letter)}-</span><span>${esc(typed)}</span><span class="caret"></span></div>
+        <p class="hint">${esc(t("or_say"))} · ${esc(b.prefix)}-10007</p>
+        <button class="big-btn ok" data-act="find" ${typed ? "" : "disabled style='opacity:.5'"}>${esc(t("find"))} →</button>
+      </div>
+      <div>${keypad()}</div>
+    </div>`;
+}
+
+function keypad() {
+  return `<div class="pad">${[1,2,3,4,5,6,7,8,9].map(d => `<button data-key="${d}">${d}</button>`).join("")}
+    <button class="fn" data-key="C">${esc(t("clear"))}</button><button data-key="0">0</button><button class="fn" data-key="B">⌫</button></div>`;
+}
+
+function bill() {
+  const a = S.account; if (!a) return "";
+  const nothing = a.total_due <= 0;
+  const row = (k, v, cls="") => `<div class="k">${esc(t(k))}</div><div class="v ${cls}">${v}</div>`;
+  return `<div class="row" style="justify-content:space-between"><h1>${ICONS[a.bill_type]||""} ${esc(a.bill_type_names[S.lang])}</h1>
+      <button class="big-btn ghost" data-act="cancel">${esc(t("back"))}</button></div>
+    <div class="bill">
+      <div class="card"><div class="kv">
+        ${row("account", esc(a.account_no))}${row("holder", esc(a.holder_masked))}${row("address", esc(a.address_masked))}
+        ${row("desc", esc(a.description))}${row("period", esc(a.period))}
+        ${row("due", esc(a.due_date) + (a.overdue ? ` <span class="badge bad">${esc(t("overdue"))}</span>` : ""))}
+        ${row("current", money(a.current_amount))}${row("arrears", money(a.arrears))}
+        ${a.paid_total ? row("paid", "− " + money(a.paid_total)) : ""}
+      </div>
+      <div class="total"><div class="k">${esc(t("total"))}</div><div class="v">${money(a.total_due)}</div></div></div>
+      <div class="card">${nothing ? `<p class="badge ok" style="font-size:24px;padding:14px">${esc(t("nothing"))}</p>` : `
+        <h2>${esc(t("method"))}</h2>
+        <div class="methods">${["cash","card","qr"].map(m => `<button data-method="${m}" class="${m===method?"on":""}">${esc(t(m))}</button>`).join("")}</div>
+        <div class="stack"><button class="big-btn ok" data-act="pay_full">${esc(t("pay_full"))}<br>${money(a.total_due)}</button>
+        <button class="big-btn ghost" data-act="pay_other">${esc(t("pay_other"))}</button></div>`}
+      </div>
+    </div>`;
+}
+
+function confirm() {
+  const p = S.pending, a = S.account; if (!p || !a) return "";
+  return `<div class="center"><h1>${esc(t("confirm_t"))}</h1>
+    <div class="amount-xl">${money(p.amount)}</div>
+    <p class="sub">${esc(a.bill_type_names[S.lang])} · ${esc(a.account_no)} · ${esc(t(p.method))}</p>
+    <p class="hint">${esc(t("demo_note"))}</p>
+    <div class="row" style="justify-content:center"><button class="big-btn ok" data-act="confirm" style="min-width:340px">${esc(t("confirm"))}</button>
+    <button class="big-btn ghost" data-act="cancel" style="min-width:260px">${esc(t("cancel"))}</button></div></div>`;
+}
+
+function receipt() {
+  const r = S.receipt; if (!r) return "";
+  const has = S.account && S.account.has_mobile;
+  return `<div class="bill">
+    <div class="card"><div class="row" style="gap:16px;margin-bottom:14px"><div class="check" style="width:72px;height:72px;font-size:44px;line-height:72px;margin:0">✔</div>
+      <h1 style="margin:0;font-size:32px">${esc(t("success"))}</h1></div>
+      <div class="kv">
+      <div class="k">${esc(t("receipt"))}</div><div class="v">${esc(r.receipt_no)}</div>
+      <div class="k">${esc(t("account"))}</div><div class="v">${esc(r.account_no)} · ${esc(r.bill_type_names[S.lang])}</div>
+      <div class="k">${esc(t("holder"))}</div><div class="v">${esc(r.holder_masked)}</div>
+      <div class="k">${esc(t("time"))}</div><div class="v">${esc(r.paid_at.replace("T"," "))}</div>
+      <div class="k">${esc(t(r.method))}</div><div class="v" style="font-size:30px;color:var(--maroon)">${money(r.amount)}</div>
+      <div class="k">${esc(t("balance"))}</div><div class="v">${money(r.balance_after)}</div></div>
+      <p class="hint">${esc(t("demo_note"))}</p></div>
+    <div class="stack">
+      <button class="big-btn" data-act="print">${esc(t("print"))}</button>
+      ${has ? `<button class="big-btn ghost" data-act="sms_reg">${esc(t("sms_reg"))}</button>` : ""}
+      <button class="big-btn ghost" data-act="sms_other">${esc(t("sms_other"))}</button>
+      ${S.sms ? `<p class="badge ok" style="font-size:20px;padding:12px 16px;margin:0">✔ ${esc(t("sms_sent"))} · ${esc(S.sms.mobile_masked)}</p>` : ""}
+      <button class="big-btn ok" data-act="another">${esc(t("another"))}</button>
+      <button class="big-btn ghost" data-act="finish">${esc(t("finish"))}</button>
+    </div></div>`;
+}
+
+function renderVoice() {
+  if (!S) return;
+  const v = S.voice || {}, mic = $("mic");
+  let cls = "", txt = t("v_tap");
+  if (!v.available) { cls = "off"; txt = t("v_off"); }
+  else if (v.state === "connecting") { cls = "listening"; txt = t("v_conn"); }
+  else if (v.state === "listening") { cls = "listening"; txt = t("v_listen"); }
+  else if (v.state === "speaking") { cls = "speaking"; txt = t("v_speak"); }
+  else if (v.state === "error") { cls = "off"; txt = t("v_off"); }
+  mic.className = "mic " + cls;
+  $("vstate").textContent = txt;
+  $("said").textContent = v.active && v.user_text ? t("you") + " " + v.user_text : "";
+  $("reply").textContent = v.active ? (v.assistant_text || "") : "";
+  $("stop").classList.toggle("hidden", v.state !== "speaking");
+}
+
+/* ── modal for amount / mobile ─────────────────────────────── */
+function askNumber(title, okLabel, onOk, maxLen) {
+  let val = "";
+  const draw = () => {
+    $("modal-body").innerHTML = `<h2>${esc(title)}</h2><div class="field" style="margin-bottom:16px"><span>${esc(val)}</span><span class="caret"></span></div>
+      ${keypad()}<div class="row" style="margin-top:16px;justify-content:flex-end">
+      <button class="big-btn ghost" data-m="x">${esc(t("cancel"))}</button><button class="big-btn ok" data-m="ok">${esc(okLabel)}</button></div>`;
+  };
+  draw();
+  $("modal").classList.remove("hidden");
+  $("modal").onclick = e => {
+    lastTouch = Date.now();
+    const k = e.target.closest("[data-key]"), m = e.target.closest("[data-m]");
+    if (k) { const d = k.dataset.key; if (d === "C") val = ""; else if (d === "B") val = val.slice(0, -1); else if (val.length < maxLen) val += d; draw(); }
+    else if (m) { $("modal").classList.add("hidden"); if (m.dataset.m === "ok" && val) onOk(val); }
+  };
+}
+
+/* ── printing ──────────────────────────────────────────────── */
+function doPrint() {
+  const r = S && S.receipt; if (!r || printing) return;
+  printing = true;
+  const L = S.lang;
+  $("print-area").innerHTML = `<h3>${esc(T[L].thank.split("!")[1] || "Kandy Municipal Council")}</h3>
+    <div class="c">මහනුවර මහ නගර සභාව · கண்டி மாநகர சபை · Kandy Municipal Council</div><hr>
+    <table><tr><td>${esc(T[L].receipt)}</td><td>${esc(r.receipt_no)}</td></tr>
+    <tr><td>${esc(T[L].time)}</td><td>${esc(r.paid_at.replace("T"," "))}</td></tr>
+    <tr><td>${esc(r.bill_type_names[L])}</td><td>${esc(r.account_no)}</td></tr>
+    <tr><td>${esc(T[L].holder)}</td><td>${esc(r.holder_masked)}</td></tr>
+    <tr><td>${esc(T[L].period)}</td><td>${esc(r.period)}</td></tr>
+    <tr><td>${esc(T[L].method)}</td><td>${esc(T[L][r.method])}</td></tr>
+    <tr class="tot"><td>${esc(T[L].paid)}</td><td>${money(r.amount)}</td></tr>
+    <tr><td>${esc(T[L].balance)}</td><td>${money(r.balance_after)}</td></tr></table><hr>
+    <div class="c">*** ${esc(T[L].demo_note)} ***</div><div class="c">${esc(T[L].thank)}</div>`;
+  setTimeout(() => { window.print(); printing = false; }, 50);
+}
+
+/* ── input ─────────────────────────────────────────────────── */
+document.addEventListener("click", e => {
+  lastTouch = Date.now();
+  $("idle").classList.add("hidden");
+  const el = e.target.closest("button"); if (!el || el.closest("#modal")) return;
+  if (el.dataset.lang) { letter = ""; return send("language", {lang: el.dataset.lang}); }
+  if (el.dataset.type) { letter = ""; typed = ""; return send("choose_type", {bill_type: el.dataset.type}); }
+  if (el.dataset.method) { method = el.dataset.method; return render(); }
+  if (el.dataset.key) {
+    const d = el.dataset.key;
+    if (d === "C") typed = ""; else if (d === "B") typed = typed.slice(0, -1); else if (typed.length < 8) typed += d;
+    return render();
+  }
+  const act = el.dataset.act;
+  if (el.id === "mic") { return (S.voice && S.voice.active) ? send("voice_stop") : send("voice_start"); }
+  if (el.id === "stop") return send("voice_interrupt");
+  if (el.id === "home") { typed = ""; letter = ""; return send("home"); }
+  if (!act) return;
+  if (act === "find") return send("find", {account: (letter ? letter + "-" : "") + typed});
+  if (act === "cancel") return send("cancel");
+  if (act === "pay_full") return send("pay", {method});
+  if (act === "pay_other") return askNumber(t("amount_q"), "✔ OK", v => send("pay", {amount: Number(v), method}), 9);
+  if (act === "confirm") return send("confirm");
+  if (act === "print") return doPrint();
+  if (act === "sms_reg") return send("sms", {use_registered: true});
+  if (act === "sms_other") return askNumber(t("mobile_q"), t("send"), v => send("sms", {mobile: v}), 10);
+  if (act === "another") { typed = ""; letter = ""; return send("another"); }
+  if (act === "finish") return send("home");
+});
+
+/* ── clock + idle warning ──────────────────────────────────── */
+setInterval(() => {
+  const d = new Date();
+  $("clock").innerHTML = d.toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"}) +
+    `<div style="font-size:15px;opacity:.85">${d.toLocaleDateString("en-GB")}</div>`;
+  if (!S || S.screen === "home") return;
+  const left = Math.round((S.idle_seconds * 1000 - (Date.now() - lastTouch)) / 1000);
+  const busy = S.voice && S.voice.state === "speaking";
+  if (left <= 15 && left > 0 && !busy) {
+    $("idle-body").innerHTML = `<h1>${esc(t("idle"))}</h1><p class="sub">${esc(t("idle_s", {n: left}))}</p>
+      <button class="big-btn ok" id="idle-go">${esc(t("idle_go"))}</button>`;
+    $("idle").classList.remove("hidden");
+  } else if (left > 15) $("idle").classList.add("hidden");
+}, 1000);
+$("idle").addEventListener("click", () => { send("ping"); $("idle").classList.add("hidden"); });
+
+connect();
+</script>
+</body>
+</html>

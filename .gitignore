@@ -1,0 +1,8 @@
+# Runtime / local files (never commit keys)
+.venv/
+.pipcache/
+data/
+config.json
+config.default.json
+__pycache__/
+*.pyc
